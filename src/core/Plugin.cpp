@@ -26,10 +26,11 @@
 
 #include <QDomElement>
 #include <QLibrary>
-#include <QDebug>
+#include <QMessageBox>
 
 #include "embed.h"
 #include "Engine.h"
+#include "GuiApplication.h"
 #include "DummyPlugin.h"
 #include "AutomatableModel.h"
 #include "Song.h"
@@ -212,18 +213,14 @@ Plugin * Plugin::instantiate(const QString& pluginName, Model * parent,
 	Plugin* inst;
 	if( pi.isNull() )
 	{
-		QString errorMsg = tr("The plugin \"%1\" wasn't found or could not be loaded!\nReason: \"%2\"")
-			.arg(pluginName).arg(getPluginFactory()->errorString(pluginName));
-
-		if (Song* song = Engine::getSong())
+		if (gui::getGUI() != nullptr)
 		{
-			song->collectError(tr("Plugin not found: %1").arg(pluginName));
+			QMessageBox::information( nullptr,
+				tr( "Plugin not found" ),
+				tr( "The plugin \"%1\" wasn't found or could not be loaded!\nReason: \"%2\"" ).
+						arg( pluginName ).arg( getPluginFactory()->errorString(pluginName) ),
+				QMessageBox::Ok | QMessageBox::Default );
 		}
-		else
-		{
-			qWarning() << "Plugin instantiation failed:" << errorMsg;
-		}
-
 		inst = new DummyPlugin();
 	}
 	else
@@ -238,17 +235,13 @@ Plugin * Plugin::instantiate(const QString& pluginName, Model * parent,
 		}
 		else
 		{
-			QString errorMsg = tr("Failed to load plugin \"%1\"!").arg(pluginName);
-
-			if (Song* song = Engine::getSong())
+			if (gui::getGUI() != nullptr)
 			{
-				song->collectError(tr("Plugin loading failed: %1").arg(pluginName));
+				QMessageBox::information( nullptr,
+					tr( "Error while loading plugin" ),
+					tr( "Failed to load plugin \"%1\"!").arg( pluginName ),
+					QMessageBox::Ok | QMessageBox::Default );
 			}
-			else
-			{
-				qWarning() << "Plugin instantiation failed:" << errorMsg;
-			}
-
 			inst = new DummyPlugin();
 		}
 	}

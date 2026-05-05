@@ -28,7 +28,6 @@
 #include <QFileInfo>
 
 #include "PathUtil.h"
-#include "ResourceResolver.h"
 #include "SampleClipView.h"
 #include "SampleTrack.h"
 #include "Song.h"
@@ -309,10 +308,11 @@ void SampleClip::loadSettings( const QDomElement & _this )
 
 	if (const auto srcFile = _this.attribute("src"); !srcFile.isEmpty())
 	{
-		if (ResourceResolver::checkSampleExistsAndCollectError(srcFile, tr("Sample not found")))
+		if (QFileInfo(PathUtil::toAbsolute(srcFile)).exists())
 		{
 			setSampleFile(srcFile);
 		}
+		else { Engine::getSong()->collectError(QString("%1: %2").arg(tr("Sample not found"), srcFile)); }
 	}
 
 	if( sampleFile().isEmpty() && _this.hasAttribute( "data" ) )

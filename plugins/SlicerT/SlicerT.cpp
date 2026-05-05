@@ -31,7 +31,6 @@
 #include "Engine.h"
 #include "InstrumentTrack.h"
 #include "PathUtil.h"
-#include "ResourceResolver.h"
 #include "SlicerTView.h"
 #include "Song.h"
 #include "embed.h"
@@ -350,10 +349,15 @@ void SlicerT::loadSettings(const QDomElement& element)
 {
 	if (auto srcFile = element.attribute("src"); !srcFile.isEmpty())
 	{
-		if (ResourceResolver::checkSampleExistsAndCollectError(srcFile, tr("Sample not found")))
+		if (QFileInfo(PathUtil::toAbsolute(srcFile)).exists())
 		{
 			auto buffer = SampleBuffer::fromFile(srcFile);
 			m_originalSample = Sample(std::move(buffer));
+		}
+		else
+		{
+			QString message = tr("Sample not found: %1").arg(srcFile);
+			Engine::getSong()->collectError(message);
 		}
 	}
 	else if (auto sampleData = element.attribute("sampledata"); !sampleData.isEmpty())

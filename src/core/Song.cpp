@@ -27,6 +27,7 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QFile>
+#include <QMessageBox>
 
 #include <algorithm>
 #include <cmath>
@@ -1020,14 +1021,11 @@ void Song::loadProject( const QString & fileName )
 	DataFile dataFile( m_fileName );
 
 	bool cantLoadProject = false;
-	QString loadErrorMsg;
-
 	// if file could not be opened, head-node is null and we create
 	// new project
 	if( dataFile.head().isNull() )
 	{
 		cantLoadProject = true;
-		loadErrorMsg = tr("Could not open project file: %1").arg(fileName);
 	}
 	else
 	{
@@ -1036,12 +1034,18 @@ void Song::loadProject( const QString & fileName )
 		if (dataFile.hasLocalPlugins())
 		{
 			cantLoadProject = true;
-			loadErrorMsg = tr("Project file contains local paths to plugins, which could be used to "
-				"run malicious code.");
 
-			if (getGUI() == nullptr)
+			if (getGUI() != nullptr)
 			{
-				QTextStream(stderr) << tr("Can't load project: ") << loadErrorMsg << Qt::endl;
+				QMessageBox::critical(nullptr, tr("Aborting project load"),
+					tr("Project file contains local paths to plugins, which could be used to "
+						"run malicious code."));
+			}
+			else
+			{
+				QTextStream(stderr) << tr("Can't load project: "
+					"Project file contains local paths to plugins.")
+					<< Qt::endl;
 			}
 		}
 	}
@@ -1053,10 +1057,6 @@ void Song::loadProject( const QString & fileName )
 			createNewProject();
 		}
 		setProjectFileName(m_oldFileName);
-		if (!loadErrorMsg.isEmpty())
-		{
-			emit projectLoadFailed(loadErrorMsg);
-		}
 		return;
 	}
 
@@ -1191,16 +1191,16 @@ void Song::loadProject( const QString & fileName )
 		return;
 	}
 
-	if (hasErrors())
+	if ( hasErrors())
 	{
-		QString summary = errorSummary();
-		if (getGUI() != nullptr)
+		if ( getGUI() != nullptr )
 		{
-			emit projectLoadWarnings(summary);
+			QMessageBox::warning( nullptr, tr("LMMS Error report"), errorSummary(),
+							QMessageBox::Ok );
 		}
 		else
 		{
-			QTextStream(stderr) << summary << Qt::endl;
+			QTextStream(stderr) << Engine::getSong()->errorSummary() << Qt::endl;
 		}
 	}
 
@@ -1463,39 +1463,39 @@ void Song::clearErrors()
 
 
 
-void Song::collectError(const QString& error)
+void Song::collectError( const QString error )
 {
 	if (!m_errors.contains(error)) { m_errors[error] = 1; }
-	else { m_errors[error]++; }
+	else { m_errors[ error ]++; }
 }
 
 
 
-bool Song::hasErrors() const
+bool Song::hasErrors()
 {
 	return !(m_errors.isEmpty());
 }
 
 
 
-QString Song::errorSummary() const
+QString Song::errorSummary()
 {
 	QString errors;
 
 	auto i = m_errors.constBegin();
 	while (i != m_errors.constEnd())
 	{
-		errors.append(i.key());
-		if (i.value() > 1)
+		errors.append( i.key() );
+		if( i.value() > 1 )
 		{
-			errors.append(tr(" (repeated %1 times)").arg(i.value()));
+			errors.append( tr(" (repeated %1 times)").arg( i.value() ) );
 		}
 		errors.append("\n");
 		++i;
 	}
 
-	errors.prepend("\n\n");
-	errors.prepend(tr("The following errors occurred while loading: "));
+	errors.prepend( "\n\n" );
+	errors.prepend( tr( "The following errors occurred while loading: " ) );
 
 	return errors;
 }

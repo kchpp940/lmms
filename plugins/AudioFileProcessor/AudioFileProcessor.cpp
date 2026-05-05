@@ -27,7 +27,6 @@
 
 #include "InstrumentTrack.h"
 #include "PathUtil.h"
-#include "ResourceResolver.h"
 #include "Song.h"
 
 #include "LmmsTypes.h"
@@ -217,10 +216,11 @@ void AudioFileProcessor::loadSettings(const QDomElement& elem)
 {
 	if (auto srcFile = elem.attribute("src"); !srcFile.isEmpty())
 	{
-		if (ResourceResolver::checkSampleExistsAndCollectError(srcFile, tr("Sample not found")))
+		if (QFileInfo(PathUtil::toAbsolute(srcFile)).exists())
 		{
 			setAudioFile(srcFile, false);
 		}
+		else { Engine::getSong()->collectError(QString("%1: %2").arg(tr("Sample not found"), srcFile)); }
 	}
 	else if (auto sampleData = elem.attribute("sampledata"); !sampleData.isEmpty())
 	{

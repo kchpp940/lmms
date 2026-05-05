@@ -33,7 +33,6 @@
 
 #include "AudioEngine.h"
 #include "Controller.h"
-#include "ErrorCollector.h"
 #include "Metronome.h"
 #include "lmms_constants.h"
 #include "MeterModel.h"
@@ -62,7 +61,7 @@ const bpm_t MaxTempo = 999;
 const tick_t MaxSongLength = 9999 * DefaultTicksPerBar;
 
 
-class LMMS_EXPORT Song : public TrackContainer, public IErrorCollector
+class LMMS_EXPORT Song : public TrackContainer
 {
 	Q_OBJECT
 	mapPropertyFromModel( int,getTempo,setTempo,m_tempoModel );
@@ -96,10 +95,10 @@ public:
 		}
 	};
 
-	void clearErrors() override;
-	void collectError(const QString& error) override;
-	bool hasErrors() const override;
-	QString errorSummary() const override;
+	void clearErrors();
+	void collectError( const QString error );
+	bool hasErrors();
+	QString errorSummary();
 
 	void processNextBuffer();
 
@@ -466,8 +465,6 @@ private:
 
 signals:
 	void projectLoaded();
-	void projectLoadFailed(const QString& errorMessage);
-	void projectLoadWarnings(const QString& warningSummary);
 	void playbackStateChanged();
 	void playbackPositionJumped();
 	void lengthChanged( int bars );

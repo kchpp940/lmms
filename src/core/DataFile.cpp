@@ -52,7 +52,6 @@
 #include "TextFloat.h"
 #include "Track.h"
 #include "PathUtil.h"
-#include "ResourceResolver.h"
 #include "UpgradeExtendedNoteRange.h"
 
 #include "lmmsversion.h"
@@ -505,26 +504,10 @@ bool DataFile::copyResources(const QString& resourcesDir)
 					// Final path is our resources dir + the new file name
 					QString finalPath = resourcesDir + "/" + finalFileName;
 
-					// Check if source file exists before copying
-					if (!ResourceResolver::exists(resPath))
-					{
-						qWarning("ERROR: Resource not found: %s", qPrintable(resPath));
-						return false;
-					}
-
-					// Check if source file is readable
-					QFileInfo sourceInfo(resPath);
-					if (!sourceInfo.isReadable())
-					{
-						qWarning("ERROR: Resource not readable: %s", qPrintable(resPath));
-						return false;
-					}
-
 					// Copy resource file to the resources folder
 					if(!QFile::copy(resPath, finalPath))
 					{
-						qWarning("ERROR: Failed to copy resource: %s -> %s",
-							qPrintable(resPath), qPrintable(finalPath));
+						qWarning("ERROR: Failed to copy resource");
 						return false;
 					}
 

@@ -31,7 +31,6 @@
 #include "Engine.h"
 #include "Oscillator.h"
 #include "PathUtil.h"
-#include "ResourceResolver.h"
 #include "Song.h"
 
 namespace lmms
@@ -387,10 +386,11 @@ void EnvelopeAndLfoParameters::loadSettings( const QDomElement & _this )
 
 	if (const auto userWaveFile = _this.attribute("userwavefile"); !userWaveFile.isEmpty())
 	{
-		if (ResourceResolver::checkSampleExistsAndCollectError(userWaveFile, tr("Sample not found")))
+		if (QFileInfo(PathUtil::toAbsolute(userWaveFile)).exists())
 		{
 			m_userWave = SampleBuffer::fromFile(_this.attribute("userwavefile"));
 		}
+		else { Engine::getSong()->collectError(QString("%1: %2").arg(tr("Sample not found"), userWaveFile)); }  
 	}
 
 	updateSampleVars();
