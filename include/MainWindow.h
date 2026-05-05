@@ -181,6 +181,8 @@ public slots:
 
 private slots:
 	void onExportProjectMidi();
+	void onProjectLoadFailed(const QString& errorMessage);
+	void onProjectLoadWarnings(const QString& warningSummary);
 
 protected:
 	void closeEvent( QCloseEvent * _ce ) override;

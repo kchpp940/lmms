@@ -226,6 +226,10 @@ MainWindow::MainWindow() :
 
 	connect(Engine::getSong(), SIGNAL(modified()), SLOT(onSongModified()));
 	connect(Engine::getSong(), SIGNAL(projectFileNameChanged()), SLOT(onProjectFileNameChanged()));
+	connect(Engine::getSong(), SIGNAL(projectLoadFailed(QString)),
+		SLOT(onProjectLoadFailed(QString)));
+	connect(Engine::getSong(), SIGNAL(projectLoadWarnings(QString)),
+		SLOT(onProjectLoadWarnings(QString)));
 
 	maximized = isMaximized();
 	new QShortcut(QKeySequence(Qt::Key_F11), this, SLOT(toggleFullscreen()));
@@ -1448,6 +1452,16 @@ void MainWindow::onExportProjectMidi()
 
 		Engine::getSong()->exportProjectMidi(export_filename);
 	}
+}
+
+void MainWindow::onProjectLoadFailed(const QString& errorMessage)
+{
+	QMessageBox::critical(this, tr("Aborting project load"), errorMessage);
+}
+
+void MainWindow::onProjectLoadWarnings(const QString& warningSummary)
+{
+	QMessageBox::warning(this, tr("LMMS Error report"), warningSummary, QMessageBox::Ok);
 }
 
 void MainWindow::exportProject(bool multiExport)

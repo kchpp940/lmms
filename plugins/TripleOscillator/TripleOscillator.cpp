@@ -37,6 +37,7 @@
 #include "Oscillator.h"
 #include "PathUtil.h"
 #include "PixmapButton.h"
+#include "ResourceResolver.h"
 #include "SampleBuffer.h"
 #include "Song.h"
 #include "embed.h"
@@ -282,12 +283,11 @@ void TripleOscillator::loadSettings( const QDomElement & _this )
 
 		if (auto userWaveFile = _this.attribute("userwavefile" + is); !userWaveFile.isEmpty())
 		{
-			if (QFileInfo(PathUtil::toAbsolute(userWaveFile)).exists())
+			if (ResourceResolver::checkSampleExistsAndCollectError(userWaveFile, tr("Sample not found")))
 			{
 				m_osc[i]->m_sampleBuffer = SampleBuffer::fromFile(userWaveFile);
 				m_osc[i]->m_userAntiAliasWaveTable = Oscillator::generateAntiAliasUserWaveTable(m_osc[i]->m_sampleBuffer.get());
 			}
-			else { Engine::getSong()->collectError(QString("%1: %2").arg(tr("Sample not found"), userWaveFile)); }
 		}
 	}
 }

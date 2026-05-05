@@ -52,6 +52,7 @@ set(LMMS_SRCS
 	core/Oscillator.cpp
 	core/PathUtil.cpp
 	core/PatternClip.cpp
+	core/ResourceResolver.cpp
 	core/PatternStore.cpp
 	core/PeakController.cpp
 	core/PerfLog.cpp
