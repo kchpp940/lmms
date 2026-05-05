@@ -52,7 +52,6 @@
 #include "PianoRoll.h"
 #include "ProjectJournal.h"
 #include "ProjectNotes.h"
-#include "ResourceChecker.h"
 #include "Scale.h"
 #include "SongEditor.h"
 #include "PeakController.h"
@@ -89,7 +88,6 @@ Song::Song() :
 	m_savingProject( false ),
 	m_loadingProject( false ),
 	m_isCancelled( false ),
-	m_lastResourceCheckResult( nullptr ),
 	m_playMode( PlayMode::None ),
 	m_length( 0 ),
 	m_midiClipToPlay( nullptr ),
@@ -144,7 +142,6 @@ Song::~Song()
 {
 	m_playing = false;
 	delete m_globalAutomationTrack;
-	delete m_lastResourceCheckResult;
 }
 
 
@@ -1069,19 +1066,6 @@ void Song::loadProject( const QString & fileName )
 
 	clearErrors();
 
-	delete m_lastResourceCheckResult;
-	m_lastResourceCheckResult = nullptr;
-
-	ResourceCheckSettings settings = ResourceCheckSettings::loadFromConfig();
-	if (settings.enabled && settings.checkOnLoad)
-	{
-		ResourceChecker checker(settings);
-		QFileInfo projectFileInfo(m_fileName);
-		ResourceCheckResult* result = new ResourceCheckResult(
-			checker.checkProject(dataFile, projectFileInfo.absolutePath()));
-		m_lastResourceCheckResult = result;
-	}
-
 	Engine::audioEngine()->requestChangeInModel();
 
 	// get the header information from the DOM
@@ -1493,23 +1477,6 @@ bool Song::hasErrors()
 }
 
 
-bool Song::hasMissingResources() const
-{
-	return m_lastResourceCheckResult != nullptr && m_lastResourceCheckResult->hasMissingResources();
-}
-
-void Song::setLastResourceCheckResult(ResourceCheckResult* result)
-{
-	delete m_lastResourceCheckResult;
-	m_lastResourceCheckResult = result;
-}
-
-void Song::clearResourceCheckResult()
-{
-	delete m_lastResourceCheckResult;
-	m_lastResourceCheckResult = nullptr;
-}
-
 
 QString Song::errorSummary()
 {
@@ -1525,23 +1492,6 @@ QString Song::errorSummary()
 		}
 		errors.append("\n");
 		++i;
-	}
-
-	if (m_lastResourceCheckResult != nullptr && m_lastResourceCheckResult->hasMissingResources())
-	{
-		errors.append("\n");
-		errors.append(m_lastResourceCheckResult->summary());
-		errors.append("\n");
-		for (const auto& mr : m_lastResourceCheckResult->missingResources)
-		{
-			errors.append("  - ");
-			errors.append(mr.toDisplayString());
-			if (!mr.suggestedLocations.isEmpty())
-			{
-				errors.append(tr(" (suggested: %1)").arg(mr.suggestedLocations.first()));
-			}
-			errors.append("\n");
-		}
 	}
 
 	errors.prepend( "\n\n" );

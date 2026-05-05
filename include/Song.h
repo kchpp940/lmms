@@ -47,7 +47,6 @@ class AutomationTrack;
 class Keymap;
 class MidiClip;
 class Scale;
-struct ResourceCheckResult;
 
 namespace gui
 {
@@ -100,11 +99,6 @@ public:
 	void collectError( const QString error );
 	bool hasErrors();
 	QString errorSummary();
-
-	const ResourceCheckResult* lastResourceCheckResult() const { return m_lastResourceCheckResult; }
-	bool hasMissingResources() const;
-	void setLastResourceCheckResult(ResourceCheckResult* result);
-	void clearResourceCheckResult();
 
 	void processNextBuffer();
 
@@ -439,8 +433,6 @@ private:
 	SaveOptions m_saveOptions;
 
 	QHash<QString, int> m_errors;
-
-	ResourceCheckResult* m_lastResourceCheckResult;
 
 	std::array<Timeline, PlayModeCount> m_timelines;
 

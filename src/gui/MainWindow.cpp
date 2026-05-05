@@ -51,7 +51,6 @@
 #include "InstrumentTrackView.h"
 #include "InstrumentTrackWindow.h"
 #include "MicrotunerConfig.h"
-#include "MissingResourcesDialog.h"
 #include "PatternEditor.h"
 #include "PianoRoll.h"
 #include "PianoView.h"
@@ -63,7 +62,6 @@
 #include "ProjectRenderer.h"
 #include "RecentProjectsMenu.h"
 #include "RemotePluginBase.h"
-#include "ResourceChecker.h"
 #include "SetupDialog.h"
 #include "SideBar.h"
 #include "SongEditor.h"
@@ -228,7 +226,6 @@ MainWindow::MainWindow() :
 
 	connect(Engine::getSong(), SIGNAL(modified()), SLOT(onSongModified()));
 	connect(Engine::getSong(), SIGNAL(projectFileNameChanged()), SLOT(onProjectFileNameChanged()));
-	connect(Engine::getSong(), SIGNAL(projectLoaded()), SLOT(onProjectLoaded()));
 
 	maximized = isMaximized();
 	new QShortcut(QKeySequence(Qt::Key_F11), this, SLOT(toggleFullscreen()));
@@ -1557,11 +1554,6 @@ void MainWindow::handleSaveResult(QString const & filename, bool songSavedSucces
 
 bool MainWindow::guiSaveProject()
 {
-	if (!checkMissingResourcesBeforeSave())
-	{
-		return false;
-	}
-	
 	Song * song = Engine::getSong();
 	bool const songSaveResult = song->guiSaveProject();
 	handleSaveResult(song->projectFileName(), songSaveResult);
@@ -1571,11 +1563,6 @@ bool MainWindow::guiSaveProject()
 
 bool MainWindow::guiSaveProjectAs( const QString & filename )
 {
-	if (!checkMissingResourcesBeforeSave())
-	{
-		return false;
-	}
-	
 	Song * song = Engine::getSong();
 	bool const songSaveResult = song->guiSaveProjectAs(filename);
 	handleSaveResult(filename, songSaveResult);
@@ -1633,42 +1620,6 @@ void MainWindow::onSongModified()
 void MainWindow::onProjectFileNameChanged()
 {
 	this->resetWindowTitle();
-}
-
-void MainWindow::onProjectLoaded()
-{
-	Song* song = Engine::getSong();
-	const ResourceCheckResult* result = song->lastResourceCheckResult();
-	
-	if (result && result->hasMissingResources())
-	{
-		ResourceCheckSettings settings = ResourceCheckSettings::loadFromConfig();
-		if (settings.enabled && settings.checkOnLoad)
-		{
-			MissingResourcesDialog::showIfMissing(result, 
-				MissingResourcesDialogMode::Info, this);
-		}
-	}
-}
-
-bool MainWindow::checkMissingResourcesBeforeSave()
-{
-	ResourceCheckSettings settings = ResourceCheckSettings::loadFromConfig();
-	if (!settings.enabled || !settings.checkOnSave)
-	{
-		return true;
-	}
-	
-	Song* song = Engine::getSong();
-	const ResourceCheckResult* result = song->lastResourceCheckResult();
-	
-	if (result && result->hasMissingResources())
-	{
-		return MissingResourcesDialog::showIfMissing(result,
-			MissingResourcesDialogMode::ConfirmSave, this);
-	}
-	
-	return true;
 }
 
 

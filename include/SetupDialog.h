@@ -85,13 +85,6 @@ private slots:
 	void toggleMMPZ(bool enabled);
 	void toggleDisableBackup(bool enabled);
 	void toggleOpenLastProject(bool enabled);
-	void toggleResourceCheck(bool enabled);
-	void toggleResourceCheckSamples(bool enabled);
-	void toggleResourceCheckPresets(bool enabled);
-	void toggleResourceCheckPlugins(bool enabled);
-	void toggleResourceCheckExternalAudio(bool enabled);
-	void toggleResourceCheckOnLoad(bool enabled);
-	void toggleResourceCheckOnSave(bool enabled);
 	void detachBehaviorChanged();
 	void loopMarkerModeChanged();
 	void setLanguage(int lang);
@@ -155,13 +148,6 @@ private:
 	bool m_MMPZ;
 	bool m_disableBackup;
 	bool m_openLastProject;
-	bool m_resourceCheckEnabled;
-	bool m_resourceCheckSamples;
-	bool m_resourceCheckPresets;
-	bool m_resourceCheckPlugins;
-	bool m_resourceCheckExternalAudio;
-	bool m_resourceCheckOnLoad;
-	bool m_resourceCheckOnSave;
 	QString m_detachBehavior;
 	QComboBox* m_detachBehaviorComboBox;
 	QString m_loopMarkerMode;
