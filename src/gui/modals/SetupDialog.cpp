@@ -119,6 +119,20 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 			"app", "disablebackup").toInt()),
 	m_openLastProject(ConfigManager::inst()->value(
 			"app", "openlastproject").toInt()),
+	m_resourceCheckEnabled(ConfigManager::inst()->value(
+			"resourcecheck", "enabled", "1").toInt()),
+	m_resourceCheckSamples(ConfigManager::inst()->value(
+			"resourcecheck", "checksamples", "1").toInt()),
+	m_resourceCheckPresets(ConfigManager::inst()->value(
+			"resourcecheck", "checkpresets", "1").toInt()),
+	m_resourceCheckPlugins(ConfigManager::inst()->value(
+			"resourcecheck", "checkplugins", "1").toInt()),
+	m_resourceCheckExternalAudio(ConfigManager::inst()->value(
+			"resourcecheck", "checkexternalaudio", "1").toInt()),
+	m_resourceCheckOnLoad(ConfigManager::inst()->value(
+			"resourcecheck", "checkonload", "1").toInt()),
+	m_resourceCheckOnSave(ConfigManager::inst()->value(
+			"resourcecheck", "checkonsave", "0").toInt()),
 	m_detachBehavior{ConfigManager::inst()->value("ui", "detachbehavior", "show")},
 	m_loopMarkerMode{ConfigManager::inst()->value("app", "loopmarkermode", "dual")},
 	m_autoScroll(ConfigManager::inst()->value("ui", "autoscroll", "stepped")),
@@ -311,6 +325,42 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 		m_openLastProject, SLOT(toggleOpenLastProject(bool)), false);
 
 	generalControlsLayout->addWidget(projectsGroupBox);
+
+	generalControlsLayout->addSpacing(10);
+
+	// Resource Check tab.
+	QGroupBox * resourceCheckGroupBox = new QGroupBox(tr("Resource Check"), generalControls);
+	QVBoxLayout * resourceCheckGroupLayout = new QVBoxLayout(resourceCheckGroupBox);
+
+	QCheckBox* enableCheck = addCheckBox(tr("Enable resource check when loading/saving projects"), 
+		resourceCheckGroupBox, resourceCheckGroupLayout,
+		m_resourceCheckEnabled, SLOT(toggleResourceCheck(bool)), false);
+
+	QGroupBox * scanScopeGroupBox = new QGroupBox(tr("Scan Scope"), resourceCheckGroupBox);
+	QVBoxLayout * scanScopeLayout = new QVBoxLayout(scanScopeGroupBox);
+
+	addCheckBox(tr("Check sample files"), scanScopeGroupBox, scanScopeLayout,
+		m_resourceCheckSamples, SLOT(toggleResourceCheckSamples(bool)), false);
+	addCheckBox(tr("Check preset files"), scanScopeGroupBox, scanScopeLayout,
+		m_resourceCheckPresets, SLOT(toggleResourceCheckPresets(bool)), false);
+	addCheckBox(tr("Check plugins"), scanScopeGroupBox, scanScopeLayout,
+		m_resourceCheckPlugins, SLOT(toggleResourceCheckPlugins(bool)), false);
+	addCheckBox(tr("Check external audio files"), scanScopeGroupBox, scanScopeLayout,
+		m_resourceCheckExternalAudio, SLOT(toggleResourceCheckExternalAudio(bool)), false);
+
+	resourceCheckGroupLayout->addWidget(scanScopeGroupBox);
+
+	QGroupBox * triggerGroupBox = new QGroupBox(tr("Trigger Check"), resourceCheckGroupBox);
+	QVBoxLayout * triggerLayout = new QVBoxLayout(triggerGroupBox);
+
+	addCheckBox(tr("Check when loading project"), triggerGroupBox, triggerLayout,
+		m_resourceCheckOnLoad, SLOT(toggleResourceCheckOnLoad(bool)), false);
+	addCheckBox(tr("Check before saving project"), triggerGroupBox, triggerLayout,
+		m_resourceCheckOnSave, SLOT(toggleResourceCheckOnSave(bool)), false);
+
+	resourceCheckGroupLayout->addWidget(triggerGroupBox);
+
+	generalControlsLayout->addWidget(resourceCheckGroupBox);
 
 	generalControlsLayout->addSpacing(10);
 
@@ -1005,6 +1055,20 @@ void SetupDialog::accept()
 					QString::number(!m_disableBackup));
 	ConfigManager::inst()->setValue("app", "openlastproject",
 					QString::number(m_openLastProject));
+	ConfigManager::inst()->setValue("resourcecheck", "enabled",
+					QString::number(m_resourceCheckEnabled));
+	ConfigManager::inst()->setValue("resourcecheck", "checksamples",
+					QString::number(m_resourceCheckSamples));
+	ConfigManager::inst()->setValue("resourcecheck", "checkpresets",
+					QString::number(m_resourceCheckPresets));
+	ConfigManager::inst()->setValue("resourcecheck", "checkplugins",
+					QString::number(m_resourceCheckPlugins));
+	ConfigManager::inst()->setValue("resourcecheck", "checkexternalaudio",
+					QString::number(m_resourceCheckExternalAudio));
+	ConfigManager::inst()->setValue("resourcecheck", "checkonload",
+					QString::number(m_resourceCheckOnLoad));
+	ConfigManager::inst()->setValue("resourcecheck", "checkonsave",
+					QString::number(m_resourceCheckOnSave));
 	ConfigManager::inst()->setValue("ui", "detachbehavior", m_detachBehavior);
 	ConfigManager::inst()->setValue("app", "loopmarkermode", m_loopMarkerMode);
 	ConfigManager::inst()->setValue("app", "language", m_lang);
@@ -1143,6 +1207,48 @@ void SetupDialog::toggleDisableBackup(bool enabled)
 void SetupDialog::toggleOpenLastProject(bool enabled)
 {
 	m_openLastProject = enabled;
+}
+
+
+void SetupDialog::toggleResourceCheck(bool enabled)
+{
+	m_resourceCheckEnabled = enabled;
+}
+
+
+void SetupDialog::toggleResourceCheckSamples(bool enabled)
+{
+	m_resourceCheckSamples = enabled;
+}
+
+
+void SetupDialog::toggleResourceCheckPresets(bool enabled)
+{
+	m_resourceCheckPresets = enabled;
+}
+
+
+void SetupDialog::toggleResourceCheckPlugins(bool enabled)
+{
+	m_resourceCheckPlugins = enabled;
+}
+
+
+void SetupDialog::toggleResourceCheckExternalAudio(bool enabled)
+{
+	m_resourceCheckExternalAudio = enabled;
+}
+
+
+void SetupDialog::toggleResourceCheckOnLoad(bool enabled)
+{
+	m_resourceCheckOnLoad = enabled;
+}
+
+
+void SetupDialog::toggleResourceCheckOnSave(bool enabled)
+{
+	m_resourceCheckOnSave = enabled;
 }
 
 

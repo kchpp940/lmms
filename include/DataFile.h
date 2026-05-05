@@ -93,7 +93,15 @@ public:
 		return m_type;
 	}
 
+	const QString& fileName() const
+	{
+		return m_fileName;
+	}
+
 	unsigned int legacyFileVersion();
+
+	using ResourcesMap = std::map<QString, std::vector<QString>>;
+	static const ResourcesMap ELEMENTS_WITH_RESOURCES;
 
 private:
 	static Type type( const QString& typeName );
@@ -140,10 +148,6 @@ private:
 	static const std::vector<UpgradeMethod> UPGRADE_METHODS;
 	// List of ProjectVersions for the legacyFileVersion method
 	static const std::vector<ProjectVersion> UPGRADE_VERSIONS;
-
-	// Map with DOM elements that access resources (for making bundles)
-	using ResourcesMap = std::map<QString, std::vector<QString>>;
-	static const ResourcesMap ELEMENTS_WITH_RESOURCES;
 
 	void upgrade();
 

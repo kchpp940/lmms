@@ -66,6 +66,7 @@ set(LMMS_SRCS
 	core/ProjectVersion.cpp
 	core/RemotePlugin.cpp
 	core/RenderManager.cpp
+	core/ResourceChecker.cpp
 	core/RingBuffer.cpp
 	core/Sample.cpp
 	core/SampleBuffer.cpp

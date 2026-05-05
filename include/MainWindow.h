@@ -181,6 +181,8 @@ public slots:
 
 private slots:
 	void onExportProjectMidi();
+	void onProjectLoaded();
+	bool checkMissingResourcesBeforeSave();
 
 protected:
 	void closeEvent( QCloseEvent * _ce ) override;
