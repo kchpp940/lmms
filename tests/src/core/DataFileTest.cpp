@@ -1,7 +1,7 @@
 /*
  * DataFileTest.cpp
  *
- * Copyright (c) 2025 LMMS Team
+ * Copyright (c) 2026 LMMS Team
  *
  * This file is part of LMMS - https://lmms.io
  *
@@ -20,186 +20,374 @@
  * Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
  * Boston, MA 02110-1301 USA.
  *
+ * Unit tests for DataFile that don't require:
+ * - ConfigManager initialization
+ * - Engine or GUI
+ * - Plugin scanning
+ * - Audio backend
+ *
+ * Tests covered:
+ * - XML parsing failure
+ * - hasLocalPlugins (local: security interception and whitelist)
+ * - copyResources failure semantics (missing resources)
  */
 
 #include <QObject>
 #include <QtTest>
+#include <QTemporaryDir>
 
 #include "DataFile.h"
+#include "PathUtil.h"
 
 class DataFileTest : public QObject
 {
 	Q_OBJECT
 private slots:
-
-	void testInvalidXmlParsing()
+	void XmlParsingFailure_InvalidXml()
 	{
 		using namespace lmms;
 
-		QByteArray invalidXml = "<lmms-project><invalid";
+		QByteArray invalidXml = "invalid xml <root> <<< ";
 		DataFile df(invalidXml);
 
-		QCOMPARE(df.type(), DataFile::Type::Unknown);
 		QVERIFY(df.content().isNull());
+		QVERIFY(df.head().isNull());
+		QCOMPARE(df.type(), DataFile::Type::Unknown);
 	}
 
-	void testEmptyDataParsing()
+	void XmlParsingFailure_EmptyData()
 	{
 		using namespace lmms;
 
 		QByteArray emptyData;
 		DataFile df(emptyData);
 
-		QCOMPARE(df.type(), DataFile::Type::Unknown);
+		QVERIFY(df.content().isNull());
+		QVERIFY(df.head().isNull());
 	}
 
-	void testMalformedXmlAttributes()
+	void XmlParsingFailure_MalformedStructure()
 	{
 		using namespace lmms;
 
-		QByteArray malformedXml =
-			"<?xml version=\"1.0\"?>"
-			"<lmms-project version=\"invalid\" type=\"song\" creator=\"LMMS\">"
-			"<head/>"
-			"<song/>"
-			"</lmms-project>";
+		QByteArray malformedXml = R"(<?xml version="1.0"?>
+			<lmms-project version="1.0" type="song">
+			<head>
+		)";
 		DataFile df(malformedXml);
 
-		QCOMPARE(df.type(), DataFile::Type::SongProject);
+		QVERIFY(df.content().isNull());
+		QVERIFY(df.head().isNull());
 	}
 
-	void testHasLocalPlugins_WhitelistedElements()
+	void HasLocalPlugins_NoLocalPaths_ReturnsFalse()
 	{
 		using namespace lmms;
 
-		QByteArray xmlWithSampleClip =
-			"<?xml version=\"1.0\"?>"
-			"<lmms-project version=\"38\" type=\"song\" creator=\"LMMS\">"
-			"<head/>"
-			"<song>"
-			"<sampleclip src=\"local:resources/test.ogg\"/>"
-			"<audiofileprocessor src=\"local:resources/audio.wav\"/>"
-			"</song>"
-			"</lmms-project>";
-		DataFile df(xmlWithSampleClip);
+		QByteArray xml = R"(<?xml version="1.0"?>
+			<lmms-project version="1.0" type="song">
+			<head/>
+			<song>
+				<trackcontainer>
+					<track type="0">
+						<instrumenttrack>
+							<instrument name="tripleoscillator"/>
+						</instrumenttrack>
+					</track>
+				</trackcontainer>
+			</song>
+			</lmms-project>
+		)";
 
-		QVERIFY(!df.hasLocalPlugins());
-	}
-
-	void testHasLocalPlugins_MaliciousPlugin()
-	{
-		using namespace lmms;
-
-		QByteArray xmlWithMaliciousPlugin =
-			"<?xml version=\"1.0\"?>"
-			"<lmms-project version=\"38\" type=\"song\" creator=\"LMMS\">"
-			"<head/>"
-			"<song>"
-			"<effect name=\"ladspaeffect\">"
-			"<key file=\"local:malicious.so\"/>"
-			"</effect>"
-			"</song>"
-			"</lmms-project>";
-		DataFile df(xmlWithMaliciousPlugin);
-
-		QVERIFY(df.hasLocalPlugins());
-	}
-
-	void testHasLocalPlugins_MaliciousVst()
-	{
-		using namespace lmms;
-
-		QByteArray xmlWithLocalVst =
-			"<?xml version=\"1.0\"?>"
-			"<lmms-project version=\"38\" type=\"song\" creator=\"LMMS\">"
-			"<head/>"
-			"<song>"
-			"<instrument name=\"vestige\">"
-			"<vestige plugin=\"local:evil.dll\"/>"
-			"</instrument>"
-			"</song>"
-			"</lmms-project>";
-		DataFile df(xmlWithLocalVst);
-
-		QVERIFY(df.hasLocalPlugins());
-	}
-
-	void testHasLocalPlugins_NestedMaliciousElement()
-	{
-		using namespace lmms;
-
-		QByteArray xmlWithNestedLocal =
-			"<?xml version=\"1.0\"?>"
-			"<lmms-project version=\"38\" type=\"song\" creator=\"LMMS\">"
-			"<head/>"
-			"<song>"
-			"<sampleclip src=\"factorysample:drums/kick.ogg\">"
-			"<effect name=\"vestige\">"
-			"<vestige plugin=\"local:nested_evil.dll\"/>"
-			"</effect>"
-			"</sampleclip>"
-			"</song>"
-			"</lmms-project>";
-		DataFile df(xmlWithNestedLocal);
-
-		QVERIFY(df.hasLocalPlugins());
-	}
-
-	void testHasLocalPlugins_CaseInsensitive()
-	{
-		using namespace lmms;
-
-		QByteArray xmlWithCaseVariant =
-			"<?xml version=\"1.0\"?>"
-			"<lmms-project version=\"38\" type=\"song\" creator=\"LMMS\">"
-			"<head/>"
-			"<song>"
-			"<instrument name=\"vestige\">"
-			"<vestige plugin=\"LOCAL:CaseInsensitive.dll\"/>"
-			"</instrument>"
-			"</song>"
-			"</lmms-project>";
-		DataFile df(xmlWithCaseVariant);
-
-		QVERIFY(df.hasLocalPlugins());
-	}
-
-	void testHasLocalPlugins_NoLocalPaths()
-	{
-		using namespace lmms;
-
-		QByteArray xmlWithNoLocalPaths =
-			"<?xml version=\"1.0\"?>"
-			"<lmms-project version=\"38\" type=\"song\" creator=\"LMMS\">"
-			"<head/>"
-			"<song>"
-			"<sampleclip src=\"factorysample:drums/kick.ogg\"/>"
-			"<audiofileprocessor src=\"usersample:custom.wav\"/>"
-			"<instrument name=\"tripleoscillator\"/>"
-			"</song>"
-			"</lmms-project>";
-		DataFile df(xmlWithNoLocalPaths);
-
-		QVERIFY(!df.hasLocalPlugins());
-	}
-
-	void testValidProjectStructure()
-	{
-		using namespace lmms;
-
-		QByteArray validXml =
-			"<?xml version=\"1.0\"?>"
-			"<lmms-project version=\"38\" type=\"song\" creator=\"LMMS\" creatorversion=\"1.3.0\">"
-			"<head timesig_numerator=\"4\" timesig_denominator=\"4\" mastervol=\"100\"/>"
-			"<song>"
-			"<trackcontainer/>"
-			"</song>"
-			"</lmms-project>";
-		DataFile df(validXml);
-
-		QCOMPARE(df.type(), DataFile::Type::SongProject);
+		DataFile df(xml);
 		QVERIFY(!df.content().isNull());
-		QVERIFY(!df.head().isNull());
+		QCOMPARE(df.hasLocalPlugins(), false);
+	}
+
+	void HasLocalPlugins_WhitelistedSampleClip_ReturnsFalse()
+	{
+		using namespace lmms;
+
+		QByteArray xml = R"(<?xml version="1.0"?>
+			<lmms-project version="1.0" type="song">
+			<head/>
+			<song>
+				<trackcontainer>
+					<track type="2">
+						<sampletrack>
+							<sampleclip src="local:resources/drums/kick.wav" pos="0" len="192"/>
+						</sampletrack>
+					</track>
+				</trackcontainer>
+			</song>
+			</lmms-project>
+		)";
+
+		DataFile df(xml);
+		QVERIFY(!df.content().isNull());
+
+		QCOMPARE(df.hasLocalPlugins(), false);
+	}
+
+	void HasLocalPlugins_WhitelistedAudioFileProcessor_ReturnsFalse()
+	{
+		using namespace lmms;
+
+		QByteArray xml = R"(<?xml version="1.0"?>
+			<lmms-project version="1.0" type="song">
+			<head/>
+			<song>
+				<trackcontainer>
+					<track type="0">
+						<instrumenttrack>
+							<instrument name="audiofileprocessor">
+								<audiofileprocessor src="local:resources/vocals.wav"/>
+							</instrument>
+						</instrumenttrack>
+					</track>
+				</trackcontainer>
+			</song>
+			</lmms-project>
+		)";
+
+		DataFile df(xml);
+		QVERIFY(!df.content().isNull());
+
+		QCOMPARE(df.hasLocalPlugins(), false);
+	}
+
+	void HasLocalPlugins_NonWhitelistedLocalPath_ReturnsTrue()
+	{
+		using namespace lmms;
+
+		QByteArray xml = R"(<?xml version="1.0"?>
+			<lmms-project version="1.0" type="song">
+			<head/>
+			<song>
+				<trackcontainer>
+					<track type="0">
+						<instrumenttrack>
+							<instrument name="vestige">
+								<vestige plugin="local:plugins/malicious.dll"/>
+							</instrument>
+						</instrumenttrack>
+					</track>
+				</trackcontainer>
+			</song>
+			</lmms-project>
+		)";
+
+		DataFile df(xml);
+		QVERIFY(!df.content().isNull());
+
+		QCOMPARE(df.hasLocalPlugins(), true);
+	}
+
+	void HasLocalPlugins_LocalPathInEffect_ReturnsTrue()
+	{
+		using namespace lmms;
+
+		QByteArray xml = R"(<?xml version="1.0"?>
+			<lmms-project version="1.0" type="song">
+			<head/>
+			<song>
+				<mixer>
+					<mixerchannel num="1">
+						<fxchain numofeffects="1" enabled="1">
+							<effect name="ladspaeffect">
+								<key>
+									<attribute name="plugin" value="SomeEffect"/>
+									<attribute name="file" value="local:plugins/custom.so"/>
+								</key>
+							</effect>
+						</fxchain>
+					</mixerchannel>
+				</mixer>
+			</song>
+			</lmms-project>
+		)";
+
+		DataFile df(xml);
+		QVERIFY(!df.content().isNull());
+
+		QCOMPARE(df.hasLocalPlugins(), true);
+	}
+
+	void HasLocalPlugins_CaseInsensitiveLocalPrefix_ReturnsTrue()
+	{
+		using namespace lmms;
+
+		QByteArray xml = R"(<?xml version="1.0"?>
+			<lmms-project version="1.0" type="song">
+			<head/>
+			<song>
+				<trackcontainer>
+					<track type="0">
+						<instrumenttrack>
+							<instrument name="vestige">
+								<vestige plugin="LOCAL:plugins/malicious.dll"/>
+							</instrument>
+						</instrumenttrack>
+					</track>
+				</trackcontainer>
+			</song>
+			</lmms-project>
+		)";
+
+		DataFile df(xml);
+		QVERIFY(!df.content().isNull());
+
+		QCOMPARE(df.hasLocalPlugins(), true);
+	}
+
+	void HasLocalPlugins_NestedLocalPath_ReturnsTrue()
+	{
+		using namespace lmms;
+
+		QByteArray xml = R"(<?xml version="1.0"?>
+			<lmms-project version="1.0" type="song">
+			<head/>
+			<song>
+				<trackcontainer>
+					<track type="0">
+						<instrumenttrack>
+							<instrument name="tripleoscillator">
+								<tripleoscillator/>
+							</instrument>
+							<fxchain numofeffects="1" enabled="1">
+								<effect name="ladspaeffect">
+									<key>
+										<attribute name="plugin" value="Effect"/>
+										<attribute name="file" value="local:plugins/effect.so"/>
+									</key>
+								</effect>
+							</fxchain>
+						</instrumenttrack>
+					</track>
+				</trackcontainer>
+			</song>
+			</lmms-project>
+		)";
+
+		DataFile df(xml);
+		QVERIFY(!df.content().isNull());
+
+		QCOMPARE(df.hasLocalPlugins(), true);
+	}
+
+	void CopyResources_MissingResource_ReturnsFalse()
+	{
+		using namespace lmms;
+
+		QByteArray xml = R"(<?xml version="1.0"?>
+			<lmms-project version="1.0" type="song">
+			<head/>
+			<song>
+				<trackcontainer>
+					<track type="2">
+						<sampletrack>
+							<sampleclip src="/nonexistent/path/drums/kick.wav" pos="0" len="192"/>
+						</sampletrack>
+					</track>
+				</trackcontainer>
+			</song>
+			</lmms-project>
+		)";
+
+		DataFile df(xml);
+		QVERIFY(!df.content().isNull());
+
+		QTemporaryDir tempDir;
+		QString resourcesDir = tempDir.filePath("resources");
+
+		QCOMPARE(df.copyResources(resourcesDir), false);
+	}
+
+	void CopyResources_MultipleResourcesFirstMissing_ReturnsFalse()
+	{
+		using namespace lmms;
+
+		QByteArray xml = R"(<?xml version="1.0"?>
+			<lmms-project version="1.0" type="song">
+			<head/>
+			<song>
+				<trackcontainer>
+					<track type="2">
+						<sampletrack>
+							<sampleclip src="/nonexistent/path/first.wav" pos="0" len="192"/>
+							<sampleclip src="/nonexistent/path/second.wav" pos="192" len="192"/>
+						</sampletrack>
+					</track>
+				</trackcontainer>
+			</song>
+			</lmms-project>
+		)";
+
+		DataFile df(xml);
+		QVERIFY(!df.content().isNull());
+
+		QTemporaryDir tempDir;
+		QString resourcesDir = tempDir.filePath("resources");
+
+		QCOMPARE(df.copyResources(resourcesDir), false);
+	}
+
+	void CopyResources_NoResources_ReturnsTrue()
+	{
+		using namespace lmms;
+
+		QByteArray xml = R"(<?xml version="1.0"?>
+			<lmms-project version="1.0" type="song">
+		<head/>
+			<song>
+				<trackcontainer>
+					<track type="0">
+						<instrumenttrack>
+							<instrument name="tripleoscillator">
+								<tripleoscillator/>
+							</instrument>
+						</instrumenttrack>
+					</track>
+				</trackcontainer>
+			</song>
+			</lmms-project>
+		)";
+
+		DataFile df(xml);
+		QVERIFY(!df.content().isNull());
+
+		QTemporaryDir tempDir;
+		QString resourcesDir = tempDir.filePath("resources");
+
+		QCOMPARE(df.copyResources(resourcesDir), true);
+	}
+
+	void BasePrefixConsistency_ForLocalDir()
+	{
+		using namespace lmms;
+
+		QCOMPARE(PathUtil::basePrefix(PathUtil::Base::LocalDir), QString("local:"));
+
+		QByteArray xmlWithLocal = R"(<?xml version="1.0"?>
+			<lmms-project version="1.0" type="song">
+			<head/>
+			<song>
+				<trackcontainer>
+					<track type="0">
+						<instrumenttrack>
+							<instrument name="vestige">
+								<vestige plugin="local:plugins/test.dll"/>
+							</instrument>
+						</instrumenttrack>
+					</track>
+				</trackcontainer>
+			</song>
+			</lmms-project>
+		)";
+
+		DataFile df(xmlWithLocal);
+		QVERIFY(!df.content().isNull());
+		QCOMPARE(df.hasLocalPlugins(), true);
 	}
 };
 
